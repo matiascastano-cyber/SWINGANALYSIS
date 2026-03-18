@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SwingLab — Análisis Biomecánico</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,600;1,9..40,300&display=swap');
+  :root {
+    --bg:#0a0c0f; --surface:#12151a; --surface2:#1a1f28;
+    --border:#252c38; --accent:#c8f542; --accent2:#42f5c8;
+    --text:#e8edf5; --muted:#5a6478; --danger:#f54263;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden;}
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(200,245,66,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(200,245,66,.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+  .container{max-width:980px;margin:0 auto;padding:0 24px;position:relative;z-index:1;}
+  header{padding:28px 0 20px;border-bottom:1px solid var(--border);display:flex;align-items:flex-end;justify-content:space-between;}
+  .logo-title{font-family:'Bebas Neue',sans-serif;font-size:48px;line-height:1;letter-spacing:2px;color:var(--accent);text-shadow:0 0 40px rgba(200,245,66,.3);}
+  .logo-sub{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);font-weight:300;}
+  .badge{background:var(--surface2);border:1px solid var(--border);padding:6px 14px;border-radius:20px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--accent2);}
+
+  /* API Key banner */
+  .apikey-bar{background:var(--surface);border-bottom:1px solid var(--border);padding:10px 0;}
+  .apikey-inner{max-width:980px;margin:0 auto;padding:0 24px;display:flex;align-items:center;gap:10px;}
+  .apikey-inner label{font-size:11px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;white-space:nowrap;}
+  .apikey-inner input{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:7px 12px;font-family:'DM Sans',sans-serif;font-size:12px;color:var(--text);outline:none;}
+  .apikey-inner input:focus{border-color:var(--accent2);}
+  .apikey-inner input::placeholder{color:var(--muted);}
+  .save-key-btn{background:var(--accent2);color:var(--bg);border:none;border-radius:8px;padding:7px 14px;font-family:'DM Sans',sans-serif;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;}
+  .save-key-btn:hover{opacity:.85;}
+  .key-status{font-size:11px;white-space:nowrap;}
+  .key-ok{color:var(--accent);}
+  .key-no{color:var(--muted);}
+
+  main{padding:32px 0 60px;display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start;}
+  @media(max-width:680px){main{grid-template-columns:1fr;}}
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;}
+  .panel-header{padding:18px 22px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+  .panel-num{width:26px;height:26px;border-radius:7px;background:var(--accent);color:var(--bg);font-family:'Bebas Neue',sans-serif;font-size:17px;display:flex;align-items:center;justify-content:center;}
+  .panel-num.two{background:var(--accent2);}
+  .panel-title{font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;}
+  .upload-zone{padding:20px;display:flex;flex-direction:column;gap:14px;}
+  .drop-area{border:2px dashed var(--border);border-radius:12px;padding:32px 20px;text-align:center;cursor:pointer;transition:all .25s;position:relative;overflow:hidden;}
+  .drop-area:hover,.drop-area.dragover{border-color:var(--accent);background:rgba(200,245,66,.04);}
+  .drop-area.has-file{border-color:var(--accent2);background:rgba(66,245,200,.04);}
+  .drop-icon{font-size:32px;margin-bottom:10px;display:block;}
+  .drop-title{font-size:14px;font-weight:600;margin-bottom:4px;}
+  .drop-hint{font-size:11px;color:var(--muted);font-weight:300;}
+  .drop-area input[type="file"]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+  .extract-progress{display:none;flex-direction:column;gap:8px;}
+  .prog-label{font-size:12px;color:var(--muted);font-weight:300;}
+  .prog-bar{height:3px;background:var(--border);border-radius:2px;overflow:hidden;}
+  .prog-fill{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:2px;transition:width .4s;width:0%;}
+  .frames-strip{display:none;flex-direction:column;gap:8px;}
+  .frames-label{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--accent2);font-weight:600;}
+  .frames-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;}
+  .frames-row::-webkit-scrollbar{height:3px;}
+  .frames-row::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+  .frame-thumb{flex-shrink:0;width:72px;height:48px;border-radius:6px;object-fit:cover;border:2px solid var(--border);}
+  .section-label{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--accent2);font-weight:600;margin-bottom:8px;}
+  .type-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;}
+  .type-btn{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px 4px;text-align:center;cursor:pointer;transition:all .2s;font-family:'DM Sans',sans-serif;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;}
+  .type-btn:hover{border-color:var(--accent);color:var(--text);}
+  .type-btn.active{border-color:var(--accent);background:rgba(200,245,66,.08);color:var(--accent);}
+  .type-btn span{font-size:16px;}
+  .level-row{display:flex;gap:6px;}
+  .level-btn{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 4px;font-family:'DM Sans',sans-serif;font-size:11px;color:var(--muted);cursor:pointer;text-align:center;transition:all .2s;}
+  .level-btn:hover{border-color:var(--accent2);color:var(--text);}
+  .level-btn.active{border-color:var(--accent2);background:rgba(66,245,200,.08);color:var(--accent2);}
+  .analyze-btn{width:100%;background:var(--accent);color:var(--bg);border:none;border-radius:10px;padding:15px;font-family:'Bebas Neue',sans-serif;font-size:19px;letter-spacing:2px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;}
+  .analyze-btn::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.15),transparent);transform:translateX(-100%);transition:transform .4s;}
+  .analyze-btn:hover::before{transform:translateX(100%);}
+  .analyze-btn:hover{background:#d4f755;transform:translateY(-1px);box-shadow:0 8px 24px rgba(200,245,66,.3);}
+  .analyze-btn:disabled{background:var(--border);color:var(--muted);cursor:not-allowed;transform:none;box-shadow:none;}
+  .error-msg{background:rgba(245,66,99,.08);border:1px solid rgba(245,66,99,.3);border-radius:8px;padding:12px 16px;font-size:13px;color:var(--danger);display:none;line-height:1.5;}
+  .results-panel{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;min-height:500px;display:flex;flex-direction:column;}
+  .empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 32px;text-align:center;gap:14px;}
+  .empty-icon{font-size:56px;opacity:.15;filter:grayscale(1);}
+  .empty-title{font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--muted);letter-spacing:2px;}
+  .empty-desc{font-size:12px;color:var(--muted);font-weight:300;max-width:220px;line-height:1.6;}
+  .loading-state{flex:1;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:48px;}
+  .loader-ring{width:56px;height:56px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .loader-text{font-size:13px;color:var(--muted);font-weight:300;letter-spacing:1px;animation:pulse 1.5s ease-in-out infinite;}
+  .loader-sub{font-size:11px;color:var(--muted);opacity:.6;text-align:center;}
+  @keyframes pulse{0%,100%{opacity:.4;}50%{opacity:1;}}
+  .analysis-result{display:none;flex:1;flex-direction:column;}
+  .result-header{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+  .score-num{font-family:'Bebas Neue',sans-serif;font-size:42px;color:var(--accent);line-height:1;}
+  .score-label{font-size:11px;color:var(--muted);font-weight:300;}
+  .result-type{font-size:13px;font-weight:600;color:var(--text);}
+  .result-level{font-size:11px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;}
+  .result-body{padding:18px 22px;display:flex;flex-direction:column;gap:18px;overflow-y:auto;flex:1;}
+  .summary-text{font-size:13px;line-height:1.7;color:var(--text);font-weight:300;}
+  .metrics-grid{display:flex;flex-direction:column;gap:9px;}
+  .metric-row{display:flex;flex-direction:column;gap:4px;}
+  .metric-top{display:flex;justify-content:space-between;align-items:center;}
+  .metric-name{font-size:12px;color:var(--text);}
+  .metric-val{font-family:'Bebas Neue',sans-serif;font-size:15px;color:var(--accent);letter-spacing:1px;}
+  .metric-bar{height:4px;background:var(--border);border-radius:2px;overflow:hidden;}
+  .metric-fill{height:100%;border-radius:2px;transition:width 1s cubic-bezier(.16,1,.3,1);}
+  .fill-green{background:linear-gradient(90deg,var(--accent2),var(--accent));}
+  .fill-yellow{background:linear-gradient(90deg,#f5c842,#f59542);}
+  .fill-red{background:linear-gradient(90deg,#f54263,#f57842);}
+  .issues-list{display:flex;flex-direction:column;gap:7px;}
+  .issue-item{background:var(--surface2);border-left:3px solid var(--danger);border-radius:0 8px 8px 0;padding:9px 13px;font-size:12px;line-height:1.5;font-weight:300;}
+  .correction-item{background:var(--surface2);border-left:3px solid var(--accent2);border-radius:0 8px 8px 0;padding:9px 13px;font-size:12px;line-height:1.5;font-weight:300;}
+  .reset-btn{margin:0 22px 18px;background:transparent;border:1px solid var(--border);border-radius:8px;padding:9px;font-family:'DM Sans',sans-serif;font-size:11px;color:var(--muted);cursor:pointer;transition:all .2s;letter-spacing:1px;text-transform:uppercase;}
+  .reset-btn:hover{border-color:var(--danger);color:var(--danger);}
+  ::-webkit-scrollbar{width:4px;} ::-webkit-scrollbar-track{background:var(--surface);} ::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+</style>
+</head>
+<body>
+
+<!-- API Key bar -->
+<div class="apikey-bar">
+  <div class="apikey-inner">
+    <label>API Key</label>
+    <input type="password" id="api-key-input" placeholder="sk-ant-api03-..." autocomplete="off">
+    <button class="save-key-btn" onclick="saveKey()">Guardar</button>
+    <span class="key-status" id="key-status"><span class="key-no">⚪ Sin key</span></span>
+  </div>
+</div>
+
+<div class="container">
+  <header>
+    <div>
+      <div class="logo-title">SwingLab</div>
+      <div class="logo-sub">Análisis Biomecánico · Tenis</div>
+    </div>
+    <div class="badge">Multi-Frame AI</div>
+  </header>
+  <main>
+    <!-- LEFT -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-num">1</div>
+        <div class="panel-title">Subí tu video</div>
+      </div>
+      <div class="upload-zone">
+        <div class="drop-area" id="drop-area">
+          <input type="file" id="file-input" accept="video/*">
+          <span class="drop-icon">🎾</span>
+          <div class="drop-title" id="drop-title">Arrastrá tu video aquí</div>
+          <div class="drop-hint">MP4 · MOV · AVI · hasta 200MB</div>
+        </div>
+        <div class="extract-progress" id="extract-progress">
+          <div class="prog-label" id="prog-label">Procesando...</div>
+          <div class="prog-bar"><div class="prog-fill" id="prog-fill"></div></div>
+        </div>
+        <div class="frames-strip" id="frames-strip">
+          <div class="frames-label">Frames capturados — <span id="frame-count">0</span> momentos del swing</div>
+          <div class="frames-row" id="frames-row"></div>
+        </div>
+        <div>
+          <div class="section-label">Tipo de golpe</div>
+          <div class="type-grid">
+            <button class="type-btn active" data-type="forehand"><span>🏃</span>Derecha</button>
+            <button class="type-btn" data-type="backhand"><span>↩️</span>Revés</button>
+            <button class="type-btn" data-type="serve"><span>⬆️</span>Saque</button>
+            <button class="type-btn" data-type="volley"><span>⚡</span>Volea</button>
+            <button class="type-btn" data-type="slice"><span>↗️</span>Slice</button>
+          </div>
+        </div>
+        <div>
+          <div class="section-label">Nivel del jugador</div>
+          <div class="level-row">
+            <button class="level-btn active" data-level="principiante">Principiante</button>
+            <button class="level-btn" data-level="intermedio">Intermedio</button>
+            <button class="level-btn" data-level="avanzado">Avanzado</button>
+            <button class="level-btn" data-level="competitivo">Competitivo</button>
+          </div>
+        </div>
+        <div class="error-msg" id="error-msg"></div>
+        <button class="analyze-btn" id="analyze-btn" disabled>⚡ ANALIZAR SWING</button>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="results-panel">
+      <div class="panel-header">
+        <div class="panel-num two">2</div>
+        <div class="panel-title">Análisis Biomecánico</div>
+      </div>
+      <div class="empty-state" id="empty-state">
+        <div class="empty-icon">🔬</div>
+        <div class="empty-title">Sin análisis aún</div>
+        <div class="empty-desc">Subí un video para análisis multi-frame de preparación, impacto y follow-through</div>
+      </div>
+      <div class="loading-state" id="loading-state">
+        <div class="loader-ring"></div>
+        <div class="loader-text">Analizando biomecánica...</div>
+        <div class="loader-sub" id="loader-sub">Procesando secuencia de frames</div>
+      </div>
+      <div class="analysis-result" id="analysis-result">
+        <div class="result-header">
+          <div style="display:flex;align-items:baseline;gap:4px">
+            <div class="score-num" id="score-num">--</div>
+            <div class="score-label">/100<br>técnica</div>
+          </div>
+          <div style="text-align:right">
+            <div class="result-type" id="result-type">--</div>
+            <div class="result-level" id="result-level">--</div>
+          </div>
+        </div>
+        <div class="result-body">
+          <div><div class="section-label">Resumen del golpe</div><div class="summary-text" id="summary-text"></div></div>
+          <div><div class="section-label">Métricas biomecánicas</div><div class="metrics-grid" id="metrics-grid"></div></div>
+          <div><div class="section-label">Problemas detectados</div><div class="issues-list" id="issues-list"></div></div>
+          <div><div class="section-label">Correcciones recomendadas</div><div class="issues-list" id="corrections-list"></div></div>
+        </div>
+        <button class="reset-btn" id="reset-btn">↩ Nuevo análisis</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+// ─── API Key ──────────────────────────────────────────────────────────────────
+let apiKey = localStorage.getItem('swinglab_key') || '';
+const keyInput  = document.getElementById('api-key-input');
+const keyStatus = document.getElementById('key-status');
+if (apiKey) { keyInput.value = apiKey; keyStatus.innerHTML = '<span class="key-ok">🟢 Key guardada</span>'; }
+
+function saveKey() {
+  apiKey = keyInput.value.trim();
+  localStorage.setItem('swinglab_key', apiKey);
+  keyStatus.innerHTML = apiKey ? '<span class="key-ok">🟢 Key guardada</span>' : '<span class="key-no">⚪ Sin key</span>';
+}
+keyInput.addEventListener('keydown', e => { if (e.key === 'Enter') saveKey(); });
+
+// ─── State ────────────────────────────────────────────────────────────────────
+let extractedFrames = [], selectedType = 'forehand', selectedLevel = 'principiante';
+
+const fileInput      = document.getElementById('file-input');
+const dropArea       = document.getElementById('drop-area');
+const dropTitle      = document.getElementById('drop-title');
+const analyzeBtn     = document.getElementById('analyze-btn');
+const errorMsg       = document.getElementById('error-msg');
+const emptyState     = document.getElementById('empty-state');
+const loadingState   = document.getElementById('loading-state');
+const analysisResult = document.getElementById('analysis-result');
+const extractProg    = document.getElementById('extract-progress');
+const progLabel      = document.getElementById('prog-label');
+const progFill       = document.getElementById('prog-fill');
+const framesStrip    = document.getElementById('frames-strip');
+const framesRow      = document.getElementById('frames-row');
+
+document.querySelectorAll('.type-btn').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.type-btn').forEach(x => x.classList.remove('active'));
+  b.classList.add('active'); selectedType = b.dataset.type;
+}));
+document.querySelectorAll('.level-btn').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.level-btn').forEach(x => x.classList.remove('active'));
+  b.classList.add('active'); selectedLevel = b.dataset.level;
+}));
+
+dropArea.addEventListener('dragover',  e => { e.preventDefault(); dropArea.classList.add('dragover'); });
+dropArea.addEventListener('dragleave', () => dropArea.classList.remove('dragover'));
+dropArea.addEventListener('drop', e => { e.preventDefault(); dropArea.classList.remove('dragover'); if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) handleFile(fileInput.files[0]); });
+
+// ─── Handle file ──────────────────────────────────────────────────────────────
+async function handleFile(file) {
+  extractedFrames = [];
+  hideError();
+  dropTitle.textContent = file.name;
+  dropArea.classList.add('has-file');
+  analyzeBtn.disabled = true;
+  framesStrip.style.display = 'none';
+  framesRow.innerHTML = '';
+
+  try {
+    showProg('Leyendo video...', 5);
+    const frames = await extractFramesWebCodecs(file);
+    extractedFrames = frames;
+    hideProg();
+    showStrip(frames);
+    analyzeBtn.disabled = false;
+  } catch(err) {
+    hideProg();
+    showError('Error extrayendo frames: ' + err.message);
+  }
+}
+
+// ─── WebCodecs frame extraction ───────────────────────────────────────────────
+async function extractFramesWebCodecs(file) {
+  if (!window.VideoDecoder) throw new Error('Tu browser no soporta WebCodecs. Usá Brave/Chrome actualizado.');
+
+  showProg('Demuxing video...', 10);
+
+  // Use mp4box.js via CDN to demux
+  await loadScript('https://cdn.jsdelivr.net/npm/mp4box@0.5.2/dist/mp4box.all.min.js');
+
+  return new Promise((resolve, reject) => {
+    const mp4boxFile = MP4Box.createFile();
+    const frames = [];
+    const TARGET_FRAMES = 6;
+    let decoder, duration, sampleCount = 0, totalSamples = 0;
+    let trackId, timescale;
+    let decodedCount = 0;
+    let samplesQueued = 0;
+    let targetTimestamps = []; // in microseconds
+    let done = false;
+
+    mp4boxFile.onError = (e) => reject(new Error('Error leyendo el video: ' + e));
+
+    mp4boxFile.onReady = (info) => {
+      const track = info.videoTracks[0];
+      if (!track) return reject(new Error('El archivo no tiene pista de video.'));
+
+      trackId   = track.id;
+      timescale = track.timescale;
+      duration  = track.duration / timescale; // seconds
+      totalSamples = track.nb_samples;
+
+      // Pick 6 evenly spaced timestamps (5%–95% of duration)
+      for (let i = 0; i < TARGET_FRAMES; i++) {
+        const t = (duration * 0.05 + duration * 0.9 * (i / (TARGET_FRAMES - 1))) * 1e6; // microseconds
+        targetTimestamps.push(t);
+      }
+
+      // Set up VideoDecoder
+      decoder = new VideoDecoder({
+        output: (videoFrame) => {
+          // Check if this frame is close to one of our targets
+          const ts = videoFrame.timestamp; // microseconds
+          const closest = targetTimestamps.find(t => Math.abs(ts - t) < (duration * 1e6 / totalSamples) * 3);
+          if (closest !== undefined && frames.length < TARGET_FRAMES) {
+            // Capture to canvas
+            const canvas = document.createElement('canvas');
+            const scale = Math.min(1, 800 / videoFrame.displayWidth);
+            canvas.width  = Math.round(videoFrame.displayWidth  * scale);
+            canvas.height = Math.round(videoFrame.displayHeight * scale);
+            canvas.getContext('2d').drawImage(videoFrame, 0, 0, canvas.width, canvas.height);
+            frames.push(canvas.toDataURL('image/jpeg', 0.82).split(',')[1]);
+            targetTimestamps = targetTimestamps.filter(t => t !== closest);
+            updateProgress(frames.length);
+          }
+          videoFrame.close();
+
+          decodedCount++;
+          if (decodedCount >= samplesQueued && done) {
+            decoder.flush().then(() => resolve(frames.length ? frames : reject(new Error('No se capturaron frames.'))));
+          }
+        },
+        error: (e) => reject(new Error('VideoDecoder error: ' + e.message))
+      });
+
+      // Configure decoder from track codec info
+      const desc = getCodecConfig(track);
+      decoder.configure(desc);
+
+      // Extract samples
+      mp4boxFile.setExtractionOptions(trackId, null, { nbSamples: totalSamples });
+      mp4boxFile.start();
+    };
+
+    mp4boxFile.onSamples = (id, user, samples) => {
+      samplesQueued += samples.length;
+      for (const sample of samples) {
+        const chunk = new EncodedVideoChunk({
+          type: sample.is_sync ? 'key' : 'delta',
+          timestamp: (sample.cts / timescale) * 1e6,
+          duration:  (sample.duration / timescale) * 1e6,
+          data: sample.data
+        });
+        decoder.decode(chunk);
+        sampleCount++;
+        if (sampleCount % 50 === 0) {
+          showProg(`Procesando frames... ${Math.round(sampleCount/totalSamples*100)}%`, 10 + (sampleCount/totalSamples)*80);
+        }
+      }
+      done = true;
+      if (decodedCount >= samplesQueued) {
+        decoder.flush().then(() => resolve(frames.length ? frames : reject(new Error('No se capturaron frames.'))));
+      }
+    };
+
+    // Feed file as ArrayBuffer
+    file.arrayBuffer().then(buffer => {
+      buffer.fileStart = 0;
+      mp4boxFile.appendBuffer(buffer);
+      mp4boxFile.flush();
+    });
+  });
+}
+
+function getCodecConfig(track) {
+  const codec = track.codec;
+  const config = { codec, codedWidth: track.video.width, codedHeight: track.video.height };
+
+  if (track.avcC) {
+    // H.264
+    const box = track.avcC;
+    const sps = box.SPS[0].nalu;
+    const pps = box.PPS[0].nalu;
+    const avcc = new Uint8Array(sps.byteLength + pps.byteLength + 11);
+    let i = 0;
+    avcc[i++] = 1; avcc[i++] = sps[1]; avcc[i++] = sps[2]; avcc[i++] = sps[3];
+    avcc[i++] = 0xff; avcc[i++] = 0xe1;
+    avcc[i++] = (sps.byteLength >> 8) & 0xff; avcc[i++] = sps.byteLength & 0xff;
+    avcc.set(sps, i); i += sps.byteLength;
+    avcc[i++] = 1;
+    avcc[i++] = (pps.byteLength >> 8) & 0xff; avcc[i++] = pps.byteLength & 0xff;
+    avcc.set(pps, i);
+    config.description = avcc;
+  } else if (track.hvcC) {
+    // H.265 — use description from raw box bytes
+    config.description = track.hvcC.data;
+  }
+  return config;
+}
+
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    if (document.querySelector(`script[src="${src}"]`)) { resolve(); return; }
+    const s = document.createElement('script');
+    s.src = src; s.onload = resolve; s.onerror = reject;
+    document.head.appendChild(s);
+  });
+}
+
+// ─── Progress / strip ─────────────────────────────────────────────────────────
+function showProg(msg, pct) { extractProg.style.display='flex'; progLabel.textContent=msg; progFill.style.width=(pct||5)+'%'; }
+function hideProg()         { extractProg.style.display='none'; }
+function updateProgress(n)  { showProg(`Capturando frames... ${n}/${6}`, 10 + n/6*85); }
+
+function showStrip(frames) {
+  framesStrip.style.display = 'flex';
+  document.getElementById('frame-count').textContent = frames.length;
+  framesRow.innerHTML = '';
+  frames.forEach((b64, i) => {
+    const img = document.createElement('img');
+    img.className = 'frame-thumb';
+    img.src = 'data:image/jpeg;base64,' + b64;
+    img.title = 'Frame ' + (i+1);
+    framesRow.appendChild(img);
+  });
+}
+
+// ─── Analyze ──────────────────────────────────────────────────────────────────
+analyzeBtn.addEventListener('click', async () => {
+  if (!extractedFrames.length) return;
+  if (!apiKey) { showError('Ingresá tu API key de Anthropic arriba.'); return; }
+  hideError(); setState('loading');
+  document.getElementById('loader-sub').textContent = `Analizando ${extractedFrames.length} frames del swing...`;
+
+  try {
+    const labels = { forehand:'derecha (forehand)', backhand:'revés (backhand)', serve:'saque (serve)', volley:'volea (volley)', slice:'slice' };
+    const content = [];
+    extractedFrames.forEach((b64, i) => {
+      content.push({ type:'text', text:`Frame ${i+1} de ${extractedFrames.length}:` });
+      content.push({ type:'image', source:{ type:'base64', media_type:'image/jpeg', data:b64 } });
+    });
+    content.push({ type:'text', text:`
+Sos un biomecánico especialista en tenis. Analizá esta secuencia de ${extractedFrames.length} frames cronológicos del golpe de ${labels[selectedType]} de un jugador nivel ${selectedLevel}.
+Los frames cubren: preparación → backswing → impacto → follow-through.
+
+Respondé ÚNICAMENTE con JSON válido (sin markdown, sin backticks):
+{
+  "score": <0-100>,
+  "summary": "<3-4 oraciones analizando la secuencia completa>",
+  "metrics": [
+    {"name":"Preparación / backswing","value":<0-100>},
+    {"name":"Posición de pies y base","value":<0-100>},
+    {"name":"Rotación de cadera y hombros","value":<0-100>},
+    {"name":"Posición del brazo / raqueta","value":<0-100>},
+    {"name":"Punto de contacto","value":<0-100>},
+    {"name":"Follow-through","value":<0-100>}
+  ],
+  "issues": ["<problema 1>","<problema 2>","<problema 3>"],
+  "corrections": ["<corrección 1>","<corrección 2>","<corrección 3>"]
+}` });
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1200, messages:[{role:'user',content}] })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message || `Error API ${res.status}`);
+    const text = data.content.map(b=>b.text||'').join('');
+    const result = JSON.parse(text.replace(/```json|```/g,'').trim());
+    renderAnalysis(result);
+    setState('result');
+  } catch(err) {
+    showError(err.message || 'Error al analizar.');
+    setState('empty');
+  }
+});
+
+function renderAnalysis(data) {
+  const labels = { forehand:'Derecha', backhand:'Revés', serve:'Saque', volley:'Volea', slice:'Slice' };
+  document.getElementById('score-num').textContent = data.score;
+  document.getElementById('result-type').textContent = labels[selectedType]||selectedType;
+  document.getElementById('result-level').textContent = selectedLevel;
+  document.getElementById('summary-text').textContent = data.summary;
+  const mg = document.getElementById('metrics-grid');
+  mg.innerHTML = '';
+  (data.metrics||[]).forEach(m => {
+    const cls = m.value>=70?'fill-green':m.value>=45?'fill-yellow':'fill-red';
+    mg.innerHTML += `<div class="metric-row"><div class="metric-top"><span class="metric-name">${m.name}</span><span class="metric-val">${m.value}<small style="font-size:10px;opacity:.5">/100</small></span></div><div class="metric-bar"><div class="metric-fill ${cls}" style="width:0%" data-w="${m.value}%"></div></div></div>`;
+  });
+  setTimeout(() => document.querySelectorAll('.metric-fill').forEach(el => el.style.width=el.dataset.w), 80);
+  document.getElementById('issues-list').innerHTML = (data.issues||[]).map(i=>`<div class="issue-item">⚠ ${i}</div>`).join('');
+  document.getElementById('corrections-list').innerHTML = (data.corrections||[]).map(c=>`<div class="correction-item">✓ ${c}</div>`).join('');
+}
+
+function setState(s) {
+  emptyState.style.display    = s==='empty'   ? 'flex' : 'none';
+  loadingState.style.display  = s==='loading' ? 'flex' : 'none';
+  analysisResult.style.display= s==='result'  ? 'flex' : 'none';
+}
+function showError(m) { errorMsg.style.display='block'; errorMsg.textContent='⚠ '+m; }
+function hideError()  { errorMsg.style.display='none'; }
+
+document.getElementById('reset-btn').addEventListener('click', () => {
+  extractedFrames=[];
+  fileInput.value='';
+  framesStrip.style.display='none'; framesRow.innerHTML='';
+  dropTitle.textContent='Arrastrá tu video aquí';
+  dropArea.classList.remove('has-file');
+  analyzeBtn.disabled=true;
+  hideError(); setState('empty');
+});
+</script>
+</body>
+</html>
